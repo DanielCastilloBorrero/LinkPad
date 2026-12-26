@@ -37,16 +37,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.example.linkpad.core.GamepadButton
 import com.example.linkpad.core.GamepadState
+import com.example.linkpad.haptic.HapticController
 import com.example.linkpad.hid.GamepadHidSender
 import com.example.linkpad.hid.HidProbe
 import com.example.linkpad.hid.ProbeStatus
 import com.example.linkpad.input.GamepadInputController
+import com.example.linkpad.sensor.DeviceSensorsController
+import com.example.linkpad.sensor.SensorHidSender
+import com.example.linkpad.sensor.Vector3
 import com.example.linkpad.service.LinkPadForegroundService
 
 /** Pantalla principal: muestra el estado del mando y del enlace HID. */
@@ -84,9 +91,33 @@ fun LinkPadScreen(
     val gamepadState by inputController.state.collectAsState()
     val gamepadConnected by inputController.connected.collectAsState()
 
+    val sensors = remember { DeviceSensorsController(context) }
+    val haptics = remember { HapticController(context) }
+    val sensorSnapshot by sensors.snapshot.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
     fun addLog(line: String) {
         logs.add(line)
         if (logs.size > MAX_LOG_LINES) logs.removeAt(0)
+    }
+
+    DisposableEffect(lifecycleOwner, sensors, haptics) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> sensors.start()
+                Lifecycle.Event.ON_STOP -> {
+                    sensors.stop()
+                    haptics.stop()
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            sensors.stop()
+            haptics.stop()
+        }
     }
 
     val probe = remember {
@@ -94,6 +125,7 @@ fun LinkPadScreen(
             context = context.applicationContext,
             onStatus = { status = it },
             onLog = { line -> addLog(line) },
+            onRumble = { left, right -> haptics.setRumble(left, right) },
         )
     }
 
@@ -107,16 +139,33 @@ fun LinkPadScreen(
         )
     }
 
-    DisposableEffect(probe, sender) {
+    val sensorSender = remember {
+        SensorHidSender(
+            scope = scope,
+            sensors = sensors,
+            hidDevice = { probe.hidDeviceProxy },
+            host = { status.host },
+            onLog = { line -> addLog(line) },
+        )
+    }
+
+    DisposableEffect(probe, sender, sensorSender) {
         onDispose {
             sender.stop()
+            sensorSender.stop()
             probe.stop()
             context.stopService(Intent(context, LinkPadForegroundService::class.java))
         }
     }
 
-    LaunchedEffect(sender, status.registered, status.host) {
-        if (status.registered && status.host != null) sender.start() else sender.stop()
+    LaunchedEffect(sender, sensorSender, status.registered, status.host) {
+        if (status.registered && status.host != null) {
+            sender.start()
+            sensorSender.start()
+        } else {
+            sender.stop()
+            sensorSender.stop()
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -153,6 +202,8 @@ fun LinkPadScreen(
 
     fun stopHid() {
         sender.stop()
+        sensorSender.stop()
+        haptics.stop()
         probe.stop()
         context.stopService(Intent(context, LinkPadForegroundService::class.java))
     }
@@ -244,6 +295,31 @@ fun LinkPadScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    Text("Sensores del teléfono", style = MaterialTheme.typography.titleMedium)
+                    StatusRow(
+                        "Acelerómetro (m/s²)",
+                        if (sensorSnapshot.accelerometerAvailable) {
+                            fmtVector(sensorSnapshot.accelerometer)
+                        } else {
+                            "No disponible"
+                        },
+                    )
+                    StatusRow(
+                        "Giroscopio (rad/s)",
+                        if (sensorSnapshot.gyroscopeAvailable) {
+                            fmtVector(sensorSnapshot.gyroscope)
+                        } else {
+                            "No disponible"
+                        },
+                    )
+                }
+            }
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Text("Bluetooth HID", style = MaterialTheme.typography.titleMedium)
                     StatusRow("Permiso Bluetooth", if (bluetoothGranted) "Concedido" else "Pendiente")
                     StatusRow("Notificaciones", if (notificationsGranted) "Concedidas" else "Pendientes")
@@ -316,6 +392,9 @@ private fun TextButtonWithLogToggle(showLogs: Boolean, onClick: () -> Unit) {
 }
 
 private fun fmt(value: Float): String = String.format(java.util.Locale.US, "%.2f", value)
+
+private fun fmtVector(vector: Vector3?): String =
+    vector?.let { "${fmt(it.x)}, ${fmt(it.y)}, ${fmt(it.z)}" } ?: "Sin lectura"
 
 private fun dpadLabel(state: GamepadState): String = buildList {
     if (state.dpadUp) add("arriba")

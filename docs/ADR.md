@@ -55,3 +55,17 @@
 - **Contexto:** el kernel expone ejes 0..255, pero Android `dumpsys input` muestra rangos normalizados y `flat`/`fuzz` ya aplicados.
 - **Decisión:** leer `MotionEvent.getAxisValue` y aplicar una zona muerta adicional del 8 % antes de codificar.
 - **Consecuencias:** no se depende de los valores crudos de `/dev/input`; el codificador recibe valores en `[-1, 1]` y gatillos en `[0, 1]`.
+
+## ADR-009 — Sensores por Report ID 2 en formato vendor-defined
+
+- **Estado:** aceptado.
+- **Contexto:** se quiere mostrar acelerómetro y giroscopio en la app y enviarlos a Windows.
+- **Decisión:** `SENSOR_DELAY_UI` (~60 Hz, sin permiso adicional) y Report ID 2 con 6 `int16` little-endian escalados por 1000 dentro de una colección `0xFF00`.
+- **Consecuencias:** el tamaño del reporte es fijo (12 bytes) aunque falte un sensor; Windows requiere un cliente HID propio para leerlo.
+
+## ADR-010 — Rumble por Output Report ID 3 con vibración aproximada
+
+- **Estado:** aceptado.
+- **Contexto:** Windows debe poder producir respuesta háptica en el teléfono.
+- **Decisión:** Output Report ID 3 de 2 bytes (motores izquierdo/derecho), atendido en `onSetReport` y `onInterruptData`; `HapticController` usa control de amplitud si existe y, si no, modula el ciclo de trabajo de un pulso repetido.
+- **Consecuencias:** el `moto g86 power 5G` no tiene control de amplitud, por lo que la intensidad es aproximada; hace falta un generador de rumble en Windows para validarlo.

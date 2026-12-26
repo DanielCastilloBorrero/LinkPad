@@ -40,6 +40,7 @@ class HidProbe(
     private val context: Context,
     private val onStatus: (ProbeStatus) -> Unit,
     private val onLog: (String) -> Unit,
+    private val onRumble: (Int, Int) -> Unit = { _, _ -> },
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val executor = Executor { command -> handler.post(command) }
@@ -112,6 +113,7 @@ class HidProbe(
 
         override fun onSetReport(device: BluetoothDevice?, type: Byte, id: Byte, data: ByteArray?) {
             log("onSetReport(type=$type, id=$id, size=${data?.size})")
+            handleRumble(id, data)
         }
 
         override fun onSetProtocol(device: BluetoothDevice?, protocol: Byte) {
@@ -120,6 +122,7 @@ class HidProbe(
 
         override fun onInterruptData(device: BluetoothDevice?, reportId: Byte, data: ByteArray?) {
             log("onInterruptData(id=$reportId, size=${data?.size})")
+            handleRumble(reportId, data)
         }
 
         override fun onVirtualCableUnplug(device: BluetoothDevice?) {
@@ -205,6 +208,15 @@ class HidProbe(
             host = null
             publish("Probe detenido")
         }
+    }
+
+    private fun handleRumble(reportId: Byte, data: ByteArray?) {
+        if (reportId != HidProbeDescriptor.RUMBLE_REPORT_ID) return
+        if (data == null || data.size < HidProbeDescriptor.RUMBLE_REPORT_SIZE) return
+        val left = data[0].toInt() and 0xFF
+        val right = data[1].toInt() and 0xFF
+        log("Rumble recibido (izq=$left, der=$right)")
+        onRumble(left, right)
     }
 
     private fun publish(message: String, error: String? = null) {

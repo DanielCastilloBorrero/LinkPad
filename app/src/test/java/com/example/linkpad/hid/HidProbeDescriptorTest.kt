@@ -5,8 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Verifica que el descriptor del probe es estructuralmente válido y que el tamaño de
- * reporte declarado coincide con los items Input del descriptor.
+ * Verifica la estructura del descriptor multi-reporte y que el tamaño de cada reporte
+ * coincide con los items Input/Output declarados.
  */
 class HidProbeDescriptorTest {
 
@@ -20,12 +20,31 @@ class HidProbeDescriptorTest {
     }
 
     @Test
-    fun `los items Input suman 9 bytes de payload`() {
-        val descriptor = HidProbeDescriptor.REPORT_DESCRIPTOR
+    fun `los tres reportes tienen el tamaño declarado`() {
+        val bitsByReport = parseReportBits(HidProbeDescriptor.REPORT_DESCRIPTOR)
+
+        assertEquals(
+            HidProbeDescriptor.GAMEPAD_REPORT_SIZE * 8,
+            bitsByReport[HidProbeDescriptor.GAMEPAD_REPORT_ID]?.input,
+        )
+        assertEquals(
+            HidProbeDescriptor.SENSOR_REPORT_SIZE * 8,
+            bitsByReport[HidProbeDescriptor.SENSOR_REPORT_ID]?.input,
+        )
+        assertEquals(
+            HidProbeDescriptor.RUMBLE_REPORT_SIZE * 8,
+            bitsByReport[HidProbeDescriptor.RUMBLE_REPORT_ID]?.output,
+        )
+    }
+
+    private data class ReportBits(var input: Int = 0, var output: Int = 0)
+
+    private fun parseReportBits(descriptor: ByteArray): Map<Byte, ReportBits> {
+        val result = mutableMapOf<Byte, ReportBits>()
+        var currentId: Byte = 0
         var index = 0
         var reportSize = 0
         var reportCount = 0
-        var totalBits = 0
 
         while (index < descriptor.size) {
             val prefix = descriptor[index].toInt() and 0xFF
@@ -38,20 +57,23 @@ class HidProbeDescriptorTest {
             )
 
             when (tag) {
+                TAG_REPORT_ID -> currentId = data[0]
                 TAG_REPORT_SIZE -> reportSize = data[0].toInt() and 0xFF
                 TAG_REPORT_COUNT -> reportCount = data[0].toInt() and 0xFF
-                TAG_INPUT -> totalBits += reportSize * reportCount
+                TAG_INPUT -> result.getOrPut(currentId) { ReportBits() }.input += reportSize * reportCount
+                TAG_OUTPUT -> result.getOrPut(currentId) { ReportBits() }.output += reportSize * reportCount
             }
 
             index += 1 + dataSize
         }
-
-        assertEquals(HidProbeDescriptor.REPORT_PAYLOAD_SIZE * 8, totalBits)
+        return result
     }
 
     private companion object {
+        const val TAG_REPORT_ID = 0x84
         const val TAG_REPORT_SIZE = 0x74
         const val TAG_REPORT_COUNT = 0x94
         const val TAG_INPUT = 0x80
+        const val TAG_OUTPUT = 0x90
     }
 }
