@@ -137,6 +137,15 @@ class HidProbe(
     @SuppressLint("MissingPermission")
     fun start() {
         log("start()")
+        if (hidDevice != null) {
+            if (registered) {
+                log("Ya hay una aplicación HID registrada; se omite un segundo registro")
+                return
+            }
+            log("Proxy ya disponible; reintentando solo registerApp")
+            register()
+            return
+        }
         try {
             val manager = context.getSystemService(BluetoothManager::class.java)
             val btAdapter = manager?.adapter

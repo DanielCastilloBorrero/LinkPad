@@ -6,49 +6,38 @@ import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.example.linkpad.input.GamepadInputController
-import com.example.linkpad.ui.LinkPadScreen
+import androidx.activity.viewModels
+import com.example.linkpad.ui.navigation.LinkPadRoot
+import com.example.linkpad.ui.state.LinkPadViewModel
 import com.example.linkpad.ui.theme.LinkPadTheme
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var inputController: GamepadInputController
+    private val viewModel: LinkPadViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
-        inputController = GamepadInputController()
-        inputController.start(this)
-
-        val autoProbe = intent.getBooleanExtra(EXTRA_AUTO_PROBE, false)
+        val autoStartHid = intent.getBooleanExtra(EXTRA_AUTO_PROBE, false)
         setContent {
             LinkPadTheme {
-                LinkPadScreen(
-                    autoProbe = autoProbe,
-                    inputController = inputController,
-                )
+                LinkPadRoot(viewModel = viewModel, autoStartHid = autoStartHid)
             }
         }
     }
 
-    override fun onDestroy() {
-        inputController.stop()
-        super.onDestroy()
-    }
-
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (inputController.onKeyEvent(event)) return true
+        if (viewModel.onKeyEvent(event)) return true
         return super.dispatchKeyEvent(event)
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        if (inputController.onGenericMotionEvent(event)) return true
+        if (viewModel.onGenericMotionEvent(event)) return true
         return super.dispatchGenericMotionEvent(event)
     }
 
     companion object {
-        /** Permite lanzar el probe con --ez auto_probe true desde ADB. */
+        /** Permite lanzar el HID automáticamente: adb shell am start ... --ez auto_probe true */
         const val EXTRA_AUTO_PROBE = "auto_probe"
     }
 }

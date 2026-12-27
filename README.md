@@ -27,7 +27,7 @@ app/src/main/java/com/example/linkpad/
 ├── sensor/   Acelerómetro y giroscopio + envío por HID (Report ID 2)
 ├── haptic/   Rumble recibido por HID (Report ID 3) → vibrador
 ├── service/  Foreground service (mantiene el registro en background)
-├── ui/       Pantalla Compose
+├── ui/       Compose: theme, state (ViewModel), navigation, components, screens, visualizer
 └── MainActivity.kt  Orquestación y delegación de eventos de entrada
 ```
 
@@ -73,7 +73,7 @@ Debe aparecer `HID_DEVICE`.
 
 ## Pruebas
 
-Unitarias: `./gradlew testDebugUnitTest` (17 tests: descriptor multi-reporte, mapeo de botones, ejes, codificación de reportes, sensores y rumble).
+Unitarias: `./gradlew testDebugUnitTest` (21 tests: descriptor multi-reporte, mapeo de botones, ejes, codificación de reportes, sensores, rumble y estados de diagnóstico).
 
 Validación en hardware ya realizada:
 - Detección y hotplug del mando; 15 botones, cruceta, 4 ejes y 2 gatillos.
@@ -96,4 +96,5 @@ Pendiente: emparejamiento con Windows 11 y calibración del gamepad en Windows.
 - `docs/FASE3-4_CAPTURA.md` — arquitectura y captura del mando.
 - `docs/FASE5_ENVIO.md` — codificación, envío y foreground service.
 - `docs/FASE_N_SENSORES_HAPTICA.md` — sensores, rumble y descriptor ampliado.
+- `docs/UI_RESPONSIVE.md` — interfaz responsive, navegación y decisiones de estado.
 - `docs/ADR.md` — decisiones técnicas.
