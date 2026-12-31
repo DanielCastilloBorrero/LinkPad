@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.linkpad.ui.components.ScreenBackHeader
 import com.example.linkpad.ui.components.SectionCard
 import com.example.linkpad.ui.navigation.LinkPadDestination
 import com.example.linkpad.ui.state.LinkPadViewModel
@@ -55,7 +56,7 @@ fun MotionControlScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        RowWithBack("Control por Movimiento", onBack = { onNavigate(LinkPadDestination.HOME) })
+        ScreenBackHeader("Control por Movimiento", onBack = { onNavigate(LinkPadDestination.HOME) })
 
         SectionCard {
             Row(

@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.linkpad.ui.components.ScreenBackHeader
 import com.example.linkpad.ui.components.SectionCard
 import com.example.linkpad.ui.navigation.LinkPadDestination
 import com.example.linkpad.ui.state.LinkPadViewModel
@@ -78,7 +79,7 @@ fun DeveloperSettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        RowWithBack("Configuración requerida", onBack = { onNavigate(LinkPadDestination.DIAGNOSTICS) })
+        ScreenBackHeader("Configuración requerida", onBack = { onNavigate(LinkPadDestination.HOME) })
 
         SectionCard {
             Row(

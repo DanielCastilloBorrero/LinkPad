@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.linkpad.ui.components.ScreenBackHeader
 import com.example.linkpad.ui.components.SectionCard
 import com.example.linkpad.ui.navigation.LinkPadDestination
 import com.example.linkpad.ui.state.LinkPadViewModel
@@ -30,6 +31,7 @@ import com.example.linkpad.ui.theme.LinkPadColors as C
 fun SettingsScreen(
     viewModel: LinkPadViewModel,
     onNavigate: (LinkPadDestination) -> Unit,
+    onShowDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hidState by viewModel.hidUiState.collectAsStateWithLifecycle()
@@ -43,7 +45,7 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        RowWithBack("Configuración", onBack = { onNavigate(LinkPadDestination.HOME) })
+        ScreenBackHeader("Configuración", onBack = { onNavigate(LinkPadDestination.HOME) })
 
         SectionCard {
             Text("Conexión", style = MaterialTheme.typography.titleMedium, color = C.TextPrimary)
@@ -102,7 +104,7 @@ fun SettingsScreen(
         SectionCard {
             Text("Diagnóstico", style = MaterialTheme.typography.titleMedium, color = C.TextPrimary)
             OutlinedButton(
-                onClick = { onNavigate(LinkPadDestination.DIAGNOSTICS) },
+                onClick = onShowDiagnostics,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Abrir diagnóstico Bluetooth")

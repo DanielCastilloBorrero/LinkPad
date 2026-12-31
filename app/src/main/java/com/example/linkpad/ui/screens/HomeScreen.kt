@@ -125,6 +125,12 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(12.dp))
                     Controller3DView(state = controllerState)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Leyenda: A/B/X/Y muestran pulsaciones reales; sticks y gatillos reflejan los valores recibidos por USB.",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = C.TextSecondary,
+                    )
                 }
                 InputStatusPanel(
                     state = controllerState,
@@ -156,6 +162,12 @@ fun HomeScreen(
                         )
                     }
                 }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "A/B/X/Y, sticks y gatillos reflejan entradas reales del GameSir X5 Lite.",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = C.TextSecondary,
+                )
             }
 
             InputStatusPanel(state = controllerState)
@@ -197,21 +209,13 @@ fun HomeScreen(
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = {
-                        if (hidState.registered) viewModel.stopHid() else viewModel.startHid()
-                    },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(if (hidState.registered) "Detener HID" else "Iniciar HID")
-                }
-                OutlinedButton(
-                    onClick = { onNavigate(LinkPadDestination.DIAGNOSTICS) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text("Diagnóstico")
-                }
+            Button(
+                onClick = {
+                    if (hidState.registered) viewModel.stopHid() else viewModel.startHid()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (hidState.registered) "Detener HID" else "Iniciar HID")
             }
         }
     }

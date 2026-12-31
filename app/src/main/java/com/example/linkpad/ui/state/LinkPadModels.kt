@@ -16,11 +16,6 @@ enum class DiagnosticOutcome {
     ERROR,
 }
 
-data class BatteryUiState(
-    val percentage: Int? = null,
-    val isCharging: Boolean = false,
-)
-
 data class ControllerUiState(
     val isUsbConnected: Boolean = false,
     val leftStickX: Float = 0f,

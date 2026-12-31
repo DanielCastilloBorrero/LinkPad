@@ -2,6 +2,7 @@ package com.example.linkpad.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,13 +16,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.BatteryFull
-import androidx.compose.material.icons.filled.BatteryStd
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,18 +29,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.linkpad.ui.state.BatteryUiState
 import com.example.linkpad.ui.state.DiagnosticCheck
 import com.example.linkpad.ui.theme.LinkPadColors as C
 
 @Composable
 fun ConnectionStatusChip(
     connected: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     label: String? = null,
 ) {
@@ -50,8 +50,9 @@ fun ConnectionStatusChip(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
             .background(C.SurfaceCard)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .semantics { contentDescription = "Estado Bluetooth: $text" },
+            .clickable(onClick = onClick, role = Role.Button)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .semantics { contentDescription = "Estado Bluetooth: $text. Pulse para ver el diagnóstico" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(
@@ -66,30 +67,12 @@ fun ConnectionStatusChip(
 }
 
 @Composable
-fun BatteryStatusCard(
-    state: BatteryUiState,
-    modifier: Modifier = Modifier,
-) {
-    val icon: ImageVector = when {
-        state.isCharging -> Icons.Filled.BatteryChargingFull
-        (state.percentage ?: 0) > 75 -> Icons.Filled.BatteryFull
-        else -> Icons.Filled.BatteryStd
-    }
-    val label = state.percentage?.let { "$it%" } ?: "N/D"
-    val description = "Batería del teléfono: $label" +
-        if (state.isCharging) ", cargando" else ""
-
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(C.SurfaceCard)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .semantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = if (state.isCharging) C.Success else C.TextSecondary)
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = C.TextPrimary)
+fun ScreenBackHeader(title: String, onBack: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+        }
+        Text(title, style = MaterialTheme.typography.titleLarge, color = C.TextPrimary)
     }
 }
 

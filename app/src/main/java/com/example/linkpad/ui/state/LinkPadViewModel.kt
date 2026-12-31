@@ -43,7 +43,6 @@ class LinkPadViewModel(application: Application) : AndroidViewModel(application)
     val inputController = GamepadInputController()
     val sensors = DeviceSensorsController(app)
     private val haptics = HapticController(app)
-    private val batteryMonitor = PhoneBatteryMonitor(app)
 
     @Volatile
     private var probeHost: BluetoothDevice? = null
@@ -73,8 +72,6 @@ class LinkPadViewModel(application: Application) : AndroidViewModel(application)
 
     private val _controllerUiState = MutableStateFlow(ControllerUiState())
     val controllerUiState: StateFlow<ControllerUiState> = _controllerUiState.asStateFlow()
-
-    val batteryUiState: StateFlow<BatteryUiState> = batteryMonitor.state
 
     private val _motionUiState = MutableStateFlow(MotionUiState())
     val motionUiState: StateFlow<MotionUiState> = _motionUiState.asStateFlow()
@@ -238,7 +235,6 @@ class LinkPadViewModel(application: Application) : AndroidViewModel(application)
         probe.stop()
         sensors.stop()
         inputController.stop()
-        batteryMonitor.close()
         runCatching { app.unregisterReceiver(bluetoothReceiver) }
         app.stopService(Intent(app, LinkPadForegroundService::class.java))
         super.onCleared()
