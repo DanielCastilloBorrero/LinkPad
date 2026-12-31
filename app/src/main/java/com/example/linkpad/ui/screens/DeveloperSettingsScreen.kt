@@ -1,4 +1,5 @@
 package com.example.linkpad.ui.screens
+import com.example.linkpad.ui.theme.LocalLinkPadAccents
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -39,13 +40,11 @@ import androidx.compose.ui.unit.dp
 import com.example.linkpad.ui.components.ScreenBackHeader
 import com.example.linkpad.ui.components.SectionCard
 import com.example.linkpad.ui.navigation.LinkPadDestination
-import com.example.linkpad.ui.state.LinkPadViewModel
-import com.example.linkpad.ui.theme.LinkPadColors as C
 
 /** Pantalla contextual: solo se muestra cuando el diagnóstico detecta un paso pendiente real. */
 @Composable
 fun DeveloperSettingsScreen(
-    viewModel: LinkPadViewModel,
+    onRetryDiagnostics: () -> Unit,
     onNavigate: (LinkPadDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -56,7 +55,7 @@ fun DeveloperSettingsScreen(
         ActivityResultContracts.StartActivityForResult(),
     ) {
         // Al regresar se reevalúa el estado real; no se asume que el usuario activó la opción.
-        viewModel.runDiagnostics()
+        onRetryDiagnostics()
     }
 
     fun openDeveloperSettings() {
@@ -93,13 +92,13 @@ fun DeveloperSettingsScreen(
                     Text(
                         "Para usar todas las funciones de LinkPad, activa las Opciones de desarrollador en tu dispositivo.",
                         style = MaterialTheme.typography.titleMedium,
-                        color = C.TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "Busca «Dispositivo Bluetooth HID» y vuelve a LinkPad para repetir la comprobación.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = C.TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -123,13 +122,13 @@ fun DeveloperSettingsScreen(
                         "consulta la documentación del fabricante: esa limitación no puede resolverse " +
                         "solo desde la aplicación.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = C.TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
         OutlinedButton(
-            onClick = { viewModel.runDiagnostics() },
+            onClick = onRetryDiagnostics,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text("Repetir comprobación al volver")
@@ -144,22 +143,22 @@ private fun DeveloperOptionsIllustration() {
             .width(120.dp)
             .height(190.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(C.BackgroundSecondary)
-            .border(2.dp, C.Border, RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(2.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Opciones de", style = MaterialTheme.typography.labelMedium, color = C.TextSecondary)
-        Text("desarrollador", style = MaterialTheme.typography.labelMedium, color = C.TextSecondary)
+        Text("Opciones de", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("desarrollador", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
-                .background(C.BluePrimary)
+                .background(MaterialTheme.colorScheme.primary)
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Dispositivo HID", style = MaterialTheme.typography.labelMedium, color = C.TextPrimary)
+            Text("Dispositivo HID", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.weight(1f))
             Switch(checked = true, onCheckedChange = null, modifier = Modifier.size(32.dp))
         }
@@ -169,7 +168,7 @@ private fun DeveloperOptionsIllustration() {
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(C.SurfaceElevated),
+                    .background(LocalLinkPadAccents.current.surfaceElevated),
             )
         }
     }

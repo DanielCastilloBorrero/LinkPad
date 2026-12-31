@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.linkpad.ui.theme.LinkPadColors as C
 
 @Composable
 fun ModeCard(
@@ -37,8 +36,8 @@ fun ModeCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val background = if (selected) accent.copy(alpha = 0.22f) else C.SurfaceCard
-    val borderColor = if (selected) accent else C.Border.copy(alpha = 0.5f)
+    val background = if (selected) accent.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant
+    val borderColor = if (selected) accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
 
     Column(
         modifier = modifier
@@ -59,20 +58,20 @@ fun ModeCard(
         Icon(
             icon,
             contentDescription = null,
-            tint = if (enabled) accent else C.TextSecondary,
+            tint = if (enabled) accent else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(28.dp),
         )
         Spacer(Modifier.height(6.dp))
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
-            color = if (enabled) C.TextPrimary else C.TextSecondary,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Text(
             subtitle,
             style = MaterialTheme.typography.labelMedium,
-            color = C.TextSecondary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
     }

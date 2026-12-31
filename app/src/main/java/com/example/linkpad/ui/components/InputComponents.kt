@@ -1,4 +1,5 @@
 package com.example.linkpad.ui.components
+import com.example.linkpad.ui.theme.LocalLinkPadAccents
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,7 +30,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.linkpad.core.GamepadButton
 import com.example.linkpad.ui.state.ControllerUiState
-import com.example.linkpad.ui.theme.LinkPadColors as C
 
 @Composable
 fun JoystickIndicator(
@@ -47,8 +47,8 @@ fun JoystickIndicator(
             modifier = Modifier
                 .size(56.dp)
                 .clip(CircleShape)
-                .background(C.BackgroundSecondary)
-                .border(2.dp, C.BluePrimary.copy(alpha = 0.55f), CircleShape),
+                .background(MaterialTheme.colorScheme.surface)
+                .border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -56,16 +56,16 @@ fun JoystickIndicator(
                     .size(14.dp)
                     .offset(x = (x * dotOffset.value).dp, y = (y * dotOffset.value).dp)
                     .clip(CircleShape)
-                    .background(C.BlueBright),
+                    .background(MaterialTheme.colorScheme.secondary),
             )
         }
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(label, style = MaterialTheme.typography.titleMedium, color = C.TextPrimary)
+            Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(
                 "X: ${fmt(x)}   Y: ${fmt(y)}",
                 style = MaterialTheme.typography.bodyMedium,
-                color = C.TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -88,20 +88,20 @@ fun TriggerIndicator(
                 .weight(1f)
                 .height(8.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(C.SurfaceElevated),
+                .background(LocalLinkPadAccents.current.surfaceElevated),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(fraction = value.coerceIn(0f, 1f))
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(C.BlueBright),
+                    .background(MaterialTheme.colorScheme.secondary),
             )
         }
         Text(
             "$label: $percent%",
             style = MaterialTheme.typography.labelMedium,
-            color = C.TextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -112,10 +112,10 @@ fun ActiveButtonsRow(
     modifier: Modifier = Modifier,
 ) {
     val buttons = listOf(
-        GamepadButton.A to C.Success,
-        GamepadButton.B to C.Error,
-        GamepadButton.X to C.BlueBright,
-        GamepadButton.Y to C.Warning,
+        GamepadButton.A to LocalLinkPadAccents.current.success,
+        GamepadButton.B to MaterialTheme.colorScheme.error,
+        GamepadButton.X to MaterialTheme.colorScheme.secondary,
+        GamepadButton.Y to LocalLinkPadAccents.current.warning,
     )
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -125,7 +125,7 @@ fun ActiveButtonsRow(
         Text(
             "Botones Activos",
             style = MaterialTheme.typography.titleMedium,
-            color = C.TextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         buttons.forEach { (button, color) ->
@@ -134,14 +134,14 @@ fun ActiveButtonsRow(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(if (pressed) color else C.SurfaceElevated)
-                    .border(1.dp, if (pressed) color else C.Border, CircleShape),
+                    .background(if (pressed) color else LocalLinkPadAccents.current.surfaceElevated)
+                    .border(1.dp, if (pressed) color else MaterialTheme.colorScheme.outline, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     button.name,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (pressed) C.Background else C.TextSecondary,
+                    color = if (pressed) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -159,18 +159,18 @@ fun InputStatusPanel(
             Icon(
                 Icons.Filled.MonitorHeart,
                 contentDescription = null,
-                tint = C.BlueBright,
+                tint = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(8.dp))
-            Text("Estado de Entradas", style = MaterialTheme.typography.titleLarge, color = C.TextPrimary)
+            Text("Estado de Entradas", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         }
         Spacer(Modifier.height(16.dp))
         JoystickIndicator(state.leftStickX, state.leftStickY, "Joystick Izquierdo")
         Spacer(Modifier.height(14.dp))
         JoystickIndicator(state.rightStickX, state.rightStickY, "Joystick Derecho")
         Spacer(Modifier.height(14.dp))
-        Text("Gatillos", style = MaterialTheme.typography.titleMedium, color = C.TextPrimary)
+        Text("Gatillos", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.height(6.dp))
         TriggerIndicator("L", state.leftTrigger)
         Spacer(Modifier.height(6.dp))

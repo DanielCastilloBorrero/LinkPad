@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.example.linkpad.ui.components.ScreenBackHeader
 import com.example.linkpad.ui.components.SectionCard
 import com.example.linkpad.ui.navigation.LinkPadDestination
-import com.example.linkpad.ui.theme.LinkPadColors as C
 
 @Composable
 fun AboutScreen(
@@ -33,22 +32,22 @@ fun AboutScreen(
         ScreenBackHeader("Acerca de", onBack = { onNavigate(LinkPadDestination.HOME) })
 
         SectionCard {
-            Text("LinkPad", style = MaterialTheme.typography.headlineMedium, color = C.TextPrimary)
-            Text("Versión 1.0", style = MaterialTheme.typography.bodyMedium, color = C.TextSecondary)
+            Text("LinkPad", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text("Versión 1.0", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
             Text(
                 "Convierte un GameSir X5 Lite conectado por USB-C en un gamepad Bluetooth HID " +
                     "para Windows 11, con soporte de sensores y respuesta háptica.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = C.TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(12.dp))
-            Text("Permisos utilizados", style = MaterialTheme.typography.titleMedium, color = C.TextPrimary)
+            Text("Permisos utilizados", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(
                 "BLUETOOTH_CONNECT, POST_NOTIFICATIONS, FOREGROUND_SERVICE, " +
                     "FOREGROUND_SERVICE_CONNECTED_DEVICE y VIBRATE.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = C.TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

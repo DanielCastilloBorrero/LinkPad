@@ -21,90 +21,35 @@ import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.linkpad.ui.components.InputStatusPanel
 import com.example.linkpad.ui.components.ModeCard
 import com.example.linkpad.ui.components.SectionCard
 import com.example.linkpad.ui.navigation.LinkPadDestination
 import com.example.linkpad.ui.state.ControlMode
-import com.example.linkpad.ui.state.LinkPadViewModel
-import com.example.linkpad.ui.theme.LinkPadColors as C
-import com.example.linkpad.ui.visualizer.Controller3DView
+import com.example.linkpad.ui.state.ControllerUiState
+import com.example.linkpad.ui.theme.LocalLinkPadAccents
 
 @Composable
 fun HomeScreen(
-    viewModel: LinkPadViewModel,
+    controllerState: ControllerUiState,
+    controlMode: ControlMode,
+    motionAvailable: Boolean,
+    hidRegistered: Boolean,
     wideLayout: Boolean,
+    onSelectMode: (ControlMode) -> Unit,
+    onStartHid: () -> Unit,
+    onStopHid: () -> Unit,
     onNavigate: (LinkPadDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val controllerState by viewModel.controllerUiState.collectAsStateWithLifecycle()
-    val hidState by viewModel.hidUiState.collectAsStateWithLifecycle()
-    val controlMode by viewModel.controlMode.collectAsStateWithLifecycle()
-    val motionState by viewModel.motionUiState.collectAsStateWithLifecycle()
-
-    val modeCards: @Composable (Modifier) -> Unit = { cardsModifier ->
-        Row(
-            modifier = cardsModifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            ModeCard(
-                title = "Modo Gamepad",
-                subtitle = "(Control físico)",
-                icon = Icons.Filled.SportsEsports,
-                accent = C.ModeGamepad,
-                selected = controlMode == ControlMode.GAMEPAD,
-                enabled = true,
-                onClick = { viewModel.setControlMode(ControlMode.GAMEPAD) },
-                modifier = Modifier.weight(1f),
-            )
-            ModeCard(
-                title = "Modo Motion",
-                subtitle = if (motionState.accelerometerAvailable || motionState.gyroscopeAvailable) {
-                    "(Inclinación del teléfono)"
-                } else {
-                    "(Sensores no disponibles)"
-                },
-                icon = Icons.Filled.ScreenRotation,
-                accent = C.ModeMotion,
-                selected = controlMode == ControlMode.MOTION,
-                enabled = motionState.accelerometerAvailable || motionState.gyroscopeAvailable,
-                onClick = {
-                    viewModel.setControlMode(ControlMode.MOTION)
-                    onNavigate(LinkPadDestination.MOTION)
-                },
-                modifier = Modifier.weight(1f),
-            )
-            ModeCard(
-                title = "Modo Híbrido",
-                subtitle = "(Pendiente de implementación)",
-                icon = Icons.Filled.Bluetooth,
-                accent = C.ModeHybrid,
-                selected = controlMode == ControlMode.HYBRID,
-                enabled = false,
-                onClick = {},
-                modifier = Modifier.weight(1f),
-            )
-            ModeCard(
-                title = "Más Opciones",
-                subtitle = "→",
-                icon = Icons.AutoMirrored.Filled.ArrowForward,
-                accent = C.BluePrimary,
-                selected = false,
-                enabled = true,
-                onClick = { onNavigate(LinkPadDestination.SETTINGS) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
+    val accents = LocalLinkPadAccents.current
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(
         modifier = modifier
@@ -119,44 +64,75 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(modifier = Modifier.weight(1.7f)) {
-                    VisualizerHeader(
-                        title = "Visualizador del Controlador",
-                        subtitle = "Modelo 3D interactivo del GameSir X5 Lite",
-                    )
+                    Text("Visualizador del Controlador", style = MaterialTheme.typography.titleLarge, color = onSurface)
+                    Text("Modelo 3D interactivo del GameSir X5 Lite", style = MaterialTheme.typography.bodyMedium, color = onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
-                    Controller3DView(state = controllerState)
+                    com.example.linkpad.ui.visualizer.Controller3DView(state = controllerState)
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "Leyenda: A/B/X/Y muestran pulsaciones reales; sticks y gatillos reflejan los valores recibidos por USB.",
                         style = MaterialTheme.typography.labelMedium,
-                        color = C.TextSecondary,
+                        color = onSurfaceVariant,
                     )
                 }
-                InputStatusPanel(
-                    state = controllerState,
+                InputStatusPanel(state = controllerState, modifier = Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ModeCard(
+                    title = "Modo Gamepad",
+                    subtitle = "(Control físico)",
+                    icon = Icons.Filled.SportsEsports,
+                    accent = accents.modeGamepad,
+                    selected = controlMode == ControlMode.GAMEPAD,
+                    enabled = true,
+                    onClick = { onSelectMode(ControlMode.GAMEPAD) },
+                    modifier = Modifier.weight(1f),
+                )
+                ModeCard(
+                    title = "Modo Motion",
+                    subtitle = if (motionAvailable) "(Inclinación del teléfono)" else "(Sensores no disponibles)",
+                    icon = Icons.Filled.ScreenRotation,
+                    accent = accents.modeMotion,
+                    selected = controlMode == ControlMode.MOTION,
+                    enabled = motionAvailable,
+                    onClick = { onSelectMode(ControlMode.MOTION) },
+                    modifier = Modifier.weight(1f),
+                )
+                ModeCard(
+                    title = "Modo Híbrido",
+                    subtitle = "(Pendiente de implementación)",
+                    icon = Icons.Filled.Bluetooth,
+                    accent = accents.modeHybrid,
+                    selected = controlMode == ControlMode.HYBRID,
+                    enabled = false,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                )
+                ModeCard(
+                    title = "Más Opciones",
+                    subtitle = "→",
+                    icon = Icons.AutoMirrored.Filled.ArrowForward,
+                    accent = MaterialTheme.colorScheme.primary,
+                    selected = false,
+                    enabled = true,
+                    onClick = { onNavigate(LinkPadDestination.SETTINGS) },
                     modifier = Modifier.weight(1f),
                 )
             }
-            modeCards(Modifier)
         } else {
             SectionCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Visualizador 3D", style = MaterialTheme.typography.titleLarge, color = C.TextPrimary)
-                }
-                Text("GameSir X5 Lite", style = MaterialTheme.typography.labelMedium, color = C.TextSecondary)
+                Text("Visualizador 3D", style = MaterialTheme.typography.titleLarge, color = onSurface)
+                Text("GameSir X5 Lite", style = MaterialTheme.typography.labelMedium, color = onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
-                Controller3DView(state = controllerState, showUnavailableLabel = true)
+                com.example.linkpad.ui.visualizer.Controller3DView(state = controllerState)
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     repeat(4) { index ->
                         Box(
                             modifier = Modifier
                                 .padding(horizontal = 3.dp)
                                 .clip(CircleShape)
-                                .background(if (index == 0) C.BlueBright else C.Border)
+                                .background(if (index == 0) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline)
                                 .width(if (index == 0) 16.dp else 7.dp)
                                 .height(7.dp),
                         )
@@ -166,7 +142,7 @@ fun HomeScreen(
                 Text(
                     "A/B/X/Y, sticks y gatillos reflejan entradas reales del GameSir X5 Lite.",
                     style = MaterialTheme.typography.labelMedium,
-                    color = C.TextSecondary,
+                    color = onSurfaceVariant,
                 )
             }
 
@@ -177,30 +153,27 @@ fun HomeScreen(
                     title = "Modo Gamepad",
                     subtitle = "(Control físico)",
                     icon = Icons.Filled.SportsEsports,
-                    accent = C.ModeGamepad,
+                    accent = accents.modeGamepad,
                     selected = controlMode == ControlMode.GAMEPAD,
                     enabled = true,
-                    onClick = { viewModel.setControlMode(ControlMode.GAMEPAD) },
+                    onClick = { onSelectMode(ControlMode.GAMEPAD) },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ModeCard(
                         title = "Modo Motion",
                         subtitle = "(Inclinación del teléfono)",
                         icon = Icons.Filled.ScreenRotation,
-                        accent = C.ModeMotion,
+                        accent = accents.modeMotion,
                         selected = controlMode == ControlMode.MOTION,
-                        enabled = motionState.accelerometerAvailable || motionState.gyroscopeAvailable,
-                        onClick = {
-                            viewModel.setControlMode(ControlMode.MOTION)
-                            onNavigate(LinkPadDestination.MOTION)
-                        },
+                        enabled = motionAvailable,
+                        onClick = { onSelectMode(ControlMode.MOTION) },
                         modifier = Modifier.weight(1f),
                     )
                     ModeCard(
                         title = "Modo Híbrido",
                         subtitle = "(Pendiente)",
                         icon = Icons.Filled.Bluetooth,
-                        accent = C.ModeHybrid,
+                        accent = accents.modeHybrid,
                         selected = false,
                         enabled = false,
                         onClick = {},
@@ -210,21 +183,11 @@ fun HomeScreen(
             }
 
             Button(
-                onClick = {
-                    if (hidState.registered) viewModel.stopHid() else viewModel.startHid()
-                },
+                onClick = { if (hidRegistered) onStopHid() else onStartHid() },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (hidState.registered) "Detener HID" else "Iniciar HID")
+                Text(if (hidRegistered) "Detener HID" else "Iniciar HID")
             }
         }
-    }
-}
-
-@Composable
-private fun VisualizerHeader(title: String, subtitle: String) {
-    Column {
-        Text(title, style = MaterialTheme.typography.titleLarge, color = C.TextPrimary)
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = C.TextSecondary)
     }
 }

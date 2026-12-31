@@ -1,4 +1,5 @@
 package com.example.linkpad.ui.components
+import com.example.linkpad.ui.theme.LocalLinkPadAccents
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,7 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.linkpad.ui.state.DiagnosticCheck
-import com.example.linkpad.ui.theme.LinkPadColors as C
 
 @Composable
 fun ConnectionStatusChip(
@@ -44,13 +45,14 @@ fun ConnectionStatusChip(
     modifier: Modifier = Modifier,
     label: String? = null,
 ) {
-    val color = if (connected) C.Success else C.TextSecondary
+    val color = if (connected) LocalLinkPadAccents.current.success else MaterialTheme.colorScheme.onSurfaceVariant
     val text = label ?: if (connected) "Conectado" else "Sin conectar"
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(C.SurfaceCard)
-            .clickable(onClick = onClick, role = Role.Button)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClickLabel = "Ver diagnóstico Bluetooth", onClick = onClick, role = Role.Button)
+            .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .semantics { contentDescription = "Estado Bluetooth: $text. Pulse para ver el diagnóstico" },
         verticalAlignment = Alignment.CenterVertically,
@@ -62,7 +64,7 @@ fun ConnectionStatusChip(
                 .background(color),
         )
         Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.labelMedium, color = C.TextPrimary)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -72,7 +74,7 @@ fun ScreenBackHeader(title: String, onBack: () -> Unit) {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
         }
-        Text(title, style = MaterialTheme.typography.titleLarge, color = C.TextPrimary)
+        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -85,8 +87,8 @@ fun SectionCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(C.SurfaceCard)
-            .border(1.dp, C.Border.copy(alpha = 0.4f), RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(18.dp))
             .padding(16.dp),
         content = content,
     )
@@ -108,16 +110,16 @@ fun DiagnosticRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val icon = if (check.passed) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked
-        val tint = if (check.passed) C.Success else C.Warning
+        val tint = if (check.passed) LocalLinkPadAccents.current.success else LocalLinkPadAccents.current.warning
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(check.label, style = MaterialTheme.typography.bodyMedium, color = C.TextPrimary)
+            Text(check.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             if (!check.passed && check.detail != null) {
                 Text(
                     check.detail,
                     style = MaterialTheme.typography.labelMedium,
-                    color = C.TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -139,16 +141,16 @@ fun StatusBanner(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(
-            imageVector = if (outcomeColor == C.Success) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline,
+            imageVector = if (outcomeColor == LocalLinkPadAccents.current.success) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline,
             contentDescription = null,
             tint = outcomeColor,
             modifier = Modifier.size(56.dp),
         )
-        Text(headline, style = MaterialTheme.typography.titleLarge, color = C.TextPrimary)
+        Text(headline, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         Text(
             description,
             style = MaterialTheme.typography.bodyMedium,
-            color = C.TextSecondary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(4.dp))
     }

@@ -1,4 +1,5 @@
 package com.example.linkpad.ui.visualizer
+import com.example.linkpad.ui.theme.LocalLinkPadAccents
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,14 +21,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.linkpad.core.GamepadButton
 import com.example.linkpad.ui.state.ControllerUiState
-import com.example.linkpad.ui.theme.LinkPadColors as C
 
 /**
  * Composable aislado preparado para recibir un renderizador 3D (.glb/.gltf) en el futuro.
@@ -49,7 +49,7 @@ fun Controller3DView(
                 .fillMaxWidth()
                 .aspectRatio(2.05f)
                 .clip(RoundedCornerShape(20.dp))
-                .background(C.BackgroundSecondary),
+                .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center,
         ) {
             // Halo inferior azul, inspirado en la referencia
@@ -58,7 +58,7 @@ fun Controller3DView(
                     .fillMaxWidth(0.72f)
                     .height(1.dp)
                     .offset(y = 74.dp)
-                    .background(C.BluePrimary.copy(alpha = 0.35f), CircleShape),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), CircleShape),
             )
 
             Row(
@@ -91,7 +91,7 @@ fun Controller3DView(
             Text(
                 "Modelo 3D no disponible · vista esquemática",
                 style = MaterialTheme.typography.labelMedium,
-                color = C.TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
         }
@@ -111,8 +111,8 @@ private fun ControllerGrip(
         modifier = modifier
             .aspectRatio(0.82f)
             .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp, bottomStart = 28.dp, bottomEnd = 28.dp))
-            .background(Color(0xFF1E2432))
-            .border(1.dp, C.Border.copy(alpha = 0.5f), RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(28.dp))
             .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly,
@@ -132,8 +132,8 @@ private fun StickVisual(x: Float, y: Float, modifier: Modifier = Modifier) {
         modifier = modifier
             .aspectRatio(1f)
             .clip(CircleShape)
-            .background(Color(0xFF121722))
-            .border(2.dp, C.BlueBright, CircleShape),
+            .background(MaterialTheme.colorScheme.background)
+            .border(2.dp, MaterialTheme.colorScheme.secondary, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -141,7 +141,7 @@ private fun StickVisual(x: Float, y: Float, modifier: Modifier = Modifier) {
                 .fillMaxSize(0.55f)
                 .offset(x = (x * 6).dp, y = (y * 6).dp)
                 .clip(CircleShape)
-                .background(Color(0xFF2A3242)),
+                .background(LocalLinkPadAccents.current.surfaceElevated),
         )
     }
 }
@@ -153,30 +153,30 @@ private fun DpadVisual(active: List<Boolean>, modifier: Modifier = Modifier) {
         modifier = modifier
             .aspectRatio(1f)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (pressed) C.SurfaceElevated else Color(0xFF141A26)),
+            .background(if (pressed) LocalLinkPadAccents.current.surfaceElevated else MaterialTheme.colorScheme.surface),
         contentAlignment = Alignment.Center,
     ) {
-        Text("+", style = MaterialTheme.typography.titleLarge, color = if (pressed) C.BlueBright else C.TextSecondary)
+        Text("+", style = MaterialTheme.typography.titleLarge, color = if (pressed) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun AbxyVisual(activeButtons: Set<GamepadButton>, modifier: Modifier = Modifier) {
     val buttons = listOf(
-        GamepadButton.Y to C.Warning,
-        GamepadButton.B to C.Error,
-        GamepadButton.X to C.BlueBright,
-        GamepadButton.A to C.Success,
+        GamepadButton.Y to LocalLinkPadAccents.current.warning,
+        GamepadButton.B to MaterialTheme.colorScheme.error,
+        GamepadButton.X to MaterialTheme.colorScheme.secondary,
+        GamepadButton.A to LocalLinkPadAccents.current.success,
     )
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ButtonDot(GamepadButton.Y, C.Warning, activeButtons)
-            ButtonDot(GamepadButton.B, C.Error, activeButtons)
+            ButtonDot(GamepadButton.Y, LocalLinkPadAccents.current.warning, activeButtons)
+            ButtonDot(GamepadButton.B, MaterialTheme.colorScheme.error, activeButtons)
         }
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ButtonDot(GamepadButton.X, C.BlueBright, activeButtons)
-            ButtonDot(GamepadButton.A, C.Success, activeButtons)
+            ButtonDot(GamepadButton.X, MaterialTheme.colorScheme.secondary, activeButtons)
+            ButtonDot(GamepadButton.A, LocalLinkPadAccents.current.success, activeButtons)
         }
     }
 }
@@ -188,11 +188,11 @@ private fun ButtonDot(button: GamepadButton, color: Color, active: Set<GamepadBu
         modifier = Modifier
             .size(26.dp)
             .clip(CircleShape)
-            .background(if (pressed) color else color.copy(alpha = 0.25f))
-            .border(1.dp, color, CircleShape),
+            .background(if (pressed) color else MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, if (pressed) color else MaterialTheme.colorScheme.outline, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(button.name, style = MaterialTheme.typography.labelMedium, color = C.TextPrimary)
+        Text(button.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -202,10 +202,10 @@ private fun PhoneClamp(modifier: Modifier = Modifier) {
         modifier = modifier
             .aspectRatio(0.9f)
             .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFF151B29))
-            .border(1.dp, C.Border, RoundedCornerShape(10.dp)),
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Text("G", style = MaterialTheme.typography.headlineMedium, color = C.TextSecondary)
+        Text("G", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
