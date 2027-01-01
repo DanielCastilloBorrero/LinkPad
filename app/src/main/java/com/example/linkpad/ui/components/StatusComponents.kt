@@ -18,23 +18,24 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.linkpad.ui.state.DiagnosticCheck
 
@@ -45,12 +46,14 @@ fun ConnectionStatusChip(
     modifier: Modifier = Modifier,
     label: String? = null,
 ) {
-    val color = if (connected) LocalLinkPadAccents.current.success else MaterialTheme.colorScheme.onSurfaceVariant
+    val accents = LocalLinkPadAccents.current
+    val color = if (connected) accents.success else MaterialTheme.colorScheme.onSurfaceVariant
     val text = label ?: if (connected) "Conectado" else "Sin conectar"
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(accents.glassSurfaceStrong)
+            .border(1.dp, accents.glassBorder, RoundedCornerShape(20.dp))
             .clickable(onClickLabel = "Ver diagnóstico Bluetooth", onClick = onClick, role = Role.Button)
             .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -69,27 +72,29 @@ fun ConnectionStatusChip(
 }
 
 @Composable
-fun ScreenBackHeader(title: String, onBack: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-        }
-        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-    }
-}
-
-@Composable
 fun SectionCard(
     modifier: Modifier = Modifier,
+    contentPadding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val accents = LocalLinkPadAccents.current
+    val shape = RoundedCornerShape(18.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(18.dp))
-            .padding(16.dp),
+            .clip(shape)
+            .background(accents.glassSurface)
+            .drawBehind {
+                // Brillo superior sutil para dar profundidad de vidrio sin blur de fondo.
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        listOf(accents.glassHighlight, Color.Transparent),
+                    ),
+                    size = androidx.compose.ui.geometry.Size(size.width, size.height * 0.35f),
+                )
+            }
+            .border(1.dp, accents.glassBorder, shape)
+            .padding(contentPadding),
         content = content,
     )
 }

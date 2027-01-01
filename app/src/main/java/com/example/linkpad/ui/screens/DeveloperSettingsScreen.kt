@@ -37,15 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.example.linkpad.ui.components.ScreenBackHeader
 import com.example.linkpad.ui.components.SectionCard
-import com.example.linkpad.ui.navigation.LinkPadDestination
 
 /** Pantalla contextual: solo se muestra cuando el diagnóstico detecta un paso pendiente real. */
 @Composable
 fun DeveloperSettingsScreen(
     onRetryDiagnostics: () -> Unit,
-    onNavigate: (LinkPadDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -78,8 +75,6 @@ fun DeveloperSettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ScreenBackHeader("Configuración requerida", onBack = { onNavigate(LinkPadDestination.HOME) })
-
         SectionCard {
             Row(
                 modifier = Modifier.fillMaxWidth(),

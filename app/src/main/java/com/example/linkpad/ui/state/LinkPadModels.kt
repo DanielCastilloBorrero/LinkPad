@@ -4,8 +4,6 @@ import com.example.linkpad.core.GamepadButton
 import com.example.linkpad.core.GamepadState
 import com.example.linkpad.sensor.Vector3
 
-enum class ControlMode { GAMEPAD, MOTION, HYBRID }
-
 enum class DiagnosticOutcome {
     OK,
     CHECKING,

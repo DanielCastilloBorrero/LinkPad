@@ -5,10 +5,8 @@ import android.app.Activity
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,32 +14,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -53,10 +43,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,9 +56,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import com.example.linkpad.ui.components.ConnectionStatusChip
 import com.example.linkpad.ui.components.DiagnosticsCard
@@ -76,22 +63,17 @@ import com.example.linkpad.ui.screens.AboutScreen
 import com.example.linkpad.ui.screens.DeveloperSettingsScreen
 import com.example.linkpad.ui.screens.HomeScreen
 import com.example.linkpad.ui.screens.SettingsScreen
+import com.example.linkpad.ui.state.ControllerUiState
+import com.example.linkpad.ui.state.HidUiState
 import com.example.linkpad.ui.state.LinkPadViewModel
+import com.example.linkpad.ui.state.MotionUiState
+import com.example.linkpad.ui.theme.LocalLinkPadAccents
 
 @Composable private fun topSafeInsets() = WindowInsets.safeDrawing.only(
     WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
 )
 @Composable private fun bottomSafeInsets() = WindowInsets.safeDrawing.only(
     WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
-)
-@Composable private fun startSafeInsets() = WindowInsets.safeDrawing.only(
-    WindowInsetsSides.Top + WindowInsetsSides.Left,
-)
-@Composable private fun rightSafeInsets() = WindowInsets.safeDrawing.only(
-    WindowInsetsSides.Top + WindowInsetsSides.Right,
-)
-@Composable private fun contentSafeInsets() = WindowInsets.safeDrawing.only(
-    WindowInsetsSides.Bottom + WindowInsetsSides.Right,
 )
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3Api::class)
@@ -103,12 +85,12 @@ fun LinkPadRoot(
     val activity = LocalContext.current as Activity
     val windowSizeClass = calculateWindowSizeClass(activity)
     val navController = rememberNavController()
+    val accents = LocalLinkPadAccents.current
 
     val controllerState by viewModel.controllerUiState.collectAsStateWithLifecycle()
     val hidState by viewModel.hidUiState.collectAsStateWithLifecycle()
     val diagnostics by viewModel.diagnosticsState.collectAsStateWithLifecycle()
     val motionState by viewModel.motionUiState.collectAsStateWithLifecycle()
-    val controlMode by viewModel.controlMode.collectAsStateWithLifecycle()
     val logs by viewModel.logs.collectAsStateWithLifecycle()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
@@ -157,19 +139,17 @@ fun LinkPadRoot(
         showDiagnostics = true
     }
 
-    val layoutContent = LayoutContent(
+    val content = LayoutContent(
         navController = navController,
+        wideLayout = windowSizeClass.widthSizeClass != androidx.compose.material3.windowsizeclass.WindowWidthSizeClass.Compact,
         currentRoute = currentRoute,
         hidConnected = hidState.hostConnected,
         controllerState = controllerState,
-        controlMode = controlMode,
-        motionAvailable = motionState.accelerometerAvailable || motionState.gyroscopeAvailable,
         hidRegistered = hidState.registered,
         hidState = hidState,
         motionState = motionState,
         logs = logs,
         navigate = navigate,
-        onSelectMode = viewModel::setControlMode,
         onStartHid = viewModel::startHid,
         onStopHid = viewModel::stopHid,
         onSensitivityChange = viewModel::setSensitivity,
@@ -182,18 +162,36 @@ fun LinkPadRoot(
     )
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        when (windowSizeClass.widthSizeClass) {
-            WindowWidthSizeClass.Expanded -> ExpandedLayout(
-                content = layoutContent,
-                windowSizeClass = windowSizeClass,
-            )
-
-            WindowWidthSizeClass.Medium -> MediumLayout(
-                content = layoutContent,
-                windowSizeClass = windowSizeClass,
-            )
-
-            else -> CompactLayout(content = layoutContent)
+        Scaffold(
+            contentWindowInsets = WindowInsets.safeDrawing,
+            topBar = {
+                LinkPadTopBar(
+                    modifier = Modifier.windowInsetsPadding(topSafeInsets()),
+                    hidConnected = content.hidConnected,
+                    onShowDiagnostics = content.onShowDiagnostics,
+                )
+            },
+            bottomBar = {
+                BottomAppBar(
+                    modifier = Modifier
+                        .windowInsetsPadding(bottomSafeInsets())
+                        .heightIn(min = 64.dp),
+                    containerColor = accents.glassSurfaceStrong,
+                ) {
+                    LinkPadDestination.entries.filter { it.showInNavigation }.forEach { destination ->
+                        NavigationBarItem(
+                            modifier = Modifier.weight(1f),
+                            selected = content.currentRoute == destination.route,
+                            onClick = { content.navigate(destination) },
+                            icon = { Icon(destination.icon, contentDescription = null) },
+                            label = { Text(destination.shortLabel, style = MaterialTheme.typography.labelMedium) },
+                            alwaysShowLabel = true,
+                        )
+                    }
+                }
+            },
+        ) { innerPadding ->
+            LinkPadNavHost(content, modifier = Modifier.padding(innerPadding))
         }
 
         if (showDiagnostics) {
@@ -201,6 +199,7 @@ fun LinkPadRoot(
                 onDismissRequest = { showDiagnostics = false },
                 sheetState = sheetState,
                 containerColor = MaterialTheme.colorScheme.surface,
+                scrimColor = Color.Black.copy(alpha = 0.65f),
             ) {
                 DiagnosticsCard(
                     diagnostics = diagnostics,
@@ -214,21 +213,18 @@ fun LinkPadRoot(
     }
 }
 
-/** Parámetros compartidos por los tres layouts adaptativos. */
 @Immutable
 private data class LayoutContent(
     val navController: NavHostController,
+    val wideLayout: Boolean,
     val currentRoute: String?,
     val hidConnected: Boolean,
-    val controllerState: com.example.linkpad.ui.state.ControllerUiState,
-    val controlMode: com.example.linkpad.ui.state.ControlMode,
-    val motionAvailable: Boolean,
+    val controllerState: ControllerUiState,
     val hidRegistered: Boolean,
-    val hidState: com.example.linkpad.ui.state.HidUiState,
-    val motionState: com.example.linkpad.ui.state.MotionUiState,
+    val hidState: HidUiState,
+    val motionState: MotionUiState,
     val logs: List<String>,
     val navigate: (LinkPadDestination) -> Unit,
-    val onSelectMode: (com.example.linkpad.ui.state.ControlMode) -> Unit,
     val onStartHid: () -> Unit,
     val onStopHid: () -> Unit,
     val onSensitivityChange: (Float) -> Unit,
@@ -241,197 +237,17 @@ private data class LayoutContent(
 )
 
 @Composable
-private fun CompactLayout(
-    content: LayoutContent,
-) {
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            LinkPadTopBar(
-                modifier = Modifier.windowInsetsPadding(topSafeInsets()),
-                hidConnected = content.hidConnected,
-                onShowDiagnostics = content.onShowDiagnostics,
-            )
-        },
-        bottomBar = {
-            NavigationBar(
-                modifier = Modifier.windowInsetsPadding(bottomSafeInsets()),
-                containerColor = MaterialTheme.colorScheme.surface,
-            ) {
-                LinkPadDestination.entries.filter { it.showInNavigation }.forEach { destination ->
-                    NavigationBarItem(
-                        selected = content.currentRoute == destination.route,
-                        onClick = { content.navigate(destination) },
-                        icon = { Icon(destination.icon, contentDescription = null) },
-                        label = { Text(destination.shortLabel, style = MaterialTheme.typography.labelMedium) },
-                    )
-                }
-            }
-        },
-    ) { innerPadding ->
-        LinkPadNavHost(content, wideLayout = false, modifier = Modifier.padding(innerPadding))
-    }
-}
-
-@Composable
-private fun MediumLayout(
-    content: LayoutContent,
-    windowSizeClass: WindowSizeClass,
-) {
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            LinkPadTopBar(
-                modifier = Modifier.windowInsetsPadding(topSafeInsets()),
-                hidConnected = content.hidConnected,
-                onShowDiagnostics = content.onShowDiagnostics,
-            )
-        },
-    ) { innerPadding ->
-        Row(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-            NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
-                Spacer(Modifier.height(8.dp))
-                LinkPadDestination.entries.filter { it.showInNavigation }.forEach { destination ->
-                    NavigationRailItem(
-                        selected = content.currentRoute == destination.route,
-                        onClick = { content.navigate(destination) },
-                        icon = { Icon(destination.icon, contentDescription = null) },
-                        label = { Text(destination.shortLabel, style = MaterialTheme.typography.labelMedium) },
-                    )
-                }
-            }
-            LinkPadNavHost(
-                content = content,
-                wideLayout = windowSizeClass.heightSizeClass != WindowHeightSizeClass.Compact,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ExpandedLayout(
-    content: LayoutContent,
-    windowSizeClass: WindowSizeClass,
-) {
-    var sidebarExpanded by rememberSaveable { mutableStateOf(true) }
-
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(startSafeInsets()),
-    ) {
-        Column(
-            modifier = Modifier
-                .animateContentSize()
-                .width(if (sidebarExpanded) 224.dp else 76.dp)
-                .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline)
-                .padding(vertical = 16.dp, horizontal = if (sidebarExpanded) 12.dp else 8.dp),
-            horizontalAlignment = if (sidebarExpanded) Alignment.Start else Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (sidebarExpanded) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    AppLogo()
-                    Spacer(Modifier.width(8.dp))
-                    Text("LinkPad", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                    Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { sidebarExpanded = false }) {
-                        Icon(
-                            Icons.Filled.ChevronLeft,
-                            contentDescription = "Contraer barra lateral",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            } else {
-                IconButton(
-                    onClick = { sidebarExpanded = true },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(
-                        Icons.Filled.ChevronRight,
-                        contentDescription = "Expandir barra lateral",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            LinkPadDestination.entries.filter { it.showInNavigation }.forEach { destination ->
-                val selected = content.currentRoute == destination.route
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                                    .clickable(
-                            role = Role.Button,
-                            onClickLabel = destination.label,
-                            onClick = { content.navigate(destination) },
-                        )
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = if (sidebarExpanded) 12.dp else 0.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = if (sidebarExpanded) Arrangement.Start else Arrangement.Center,
-                ) {
-                    Icon(
-                        destination.icon,
-                        contentDescription = if (sidebarExpanded) null else destination.label,
-                        tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (sidebarExpanded) {
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            destination.label,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .windowInsetsPadding(contentSafeInsets()),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(rightSafeInsets())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(Modifier.weight(1f))
-                ConnectionStatusChip(
-                    connected = content.hidConnected,
-                    onClick = content.onShowDiagnostics,
-                )
-            }
-            LinkPadNavHost(
-                content = content,
-                wideLayout = windowSizeClass.heightSizeClass != WindowHeightSizeClass.Compact,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
 private fun LinkPadTopBar(
     hidConnected: Boolean,
     onShowDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val accents = LocalLinkPadAccents.current
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(accents.glassSurfaceStrong)
+            .border(0.5.dp, accents.glassBorder)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -446,7 +262,6 @@ private fun LinkPadTopBar(
 @Composable
 private fun LinkPadNavHost(
     content: LayoutContent,
-    wideLayout: Boolean,
     modifier: Modifier = Modifier,
 ) {
     NavHost(
@@ -457,14 +272,10 @@ private fun LinkPadNavHost(
         composable(LinkPadDestination.HOME.route) {
             HomeScreen(
                 controllerState = content.controllerState,
-                controlMode = content.controlMode,
-                motionAvailable = content.motionAvailable,
                 hidRegistered = content.hidRegistered,
-                wideLayout = wideLayout,
-                onSelectMode = content.onSelectMode,
+                wideLayout = content.wideLayout,
                 onStartHid = content.onStartHid,
                 onStopHid = content.onStopHid,
-                onNavigate = content.navigate,
             )
         }
         composable(LinkPadDestination.SETTINGS.route) {
@@ -478,19 +289,14 @@ private fun LinkPadNavHost(
                 onCameraModeChange = content.onCameraModeChange,
                 onInvertAxesChange = content.onInvertAxesChange,
                 onCalibrate = content.onCalibrate,
-                onShowDiagnostics = content.onShowDiagnostics,
                 onClearLogs = content.onClearLogs,
-                onNavigate = content.navigate,
             )
         }
         composable(LinkPadDestination.ABOUT.route) {
-            AboutScreen(content.navigate)
+            AboutScreen()
         }
         composable(LinkPadDestination.DEVELOPER_SETTINGS.route) {
-            DeveloperSettingsScreen(
-                onRetryDiagnostics = content.onRetryDiagnostics,
-                onNavigate = content.navigate,
-            )
+            DeveloperSettingsScreen(onRetryDiagnostics = content.onRetryDiagnostics)
         }
     }
 }

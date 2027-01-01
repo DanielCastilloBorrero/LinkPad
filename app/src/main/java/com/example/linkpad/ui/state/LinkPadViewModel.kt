@@ -82,9 +82,6 @@ class LinkPadViewModel(application: Application) : AndroidViewModel(application)
     private val _diagnosticsState = MutableStateFlow(buildDiagnostics(HidUiState()))
     val diagnosticsState: StateFlow<DiagnosticsState> = _diagnosticsState.asStateFlow()
 
-    private val _controlMode = MutableStateFlow(ControlMode.GAMEPAD)
-    val controlMode: StateFlow<ControlMode> = _controlMode.asStateFlow()
-
     private val _logs = MutableStateFlow<List<String>>(emptyList())
     val logs: StateFlow<List<String>> = _logs.asStateFlow()
 
@@ -199,10 +196,6 @@ class LinkPadViewModel(application: Application) : AndroidViewModel(application)
             _hidUiState.update { it.copy(checking = false) }
             publishDiagnostics()
         }
-    }
-
-    fun setControlMode(mode: ControlMode) {
-        _controlMode.value = mode
     }
 
     fun setSensitivity(value: Float) {

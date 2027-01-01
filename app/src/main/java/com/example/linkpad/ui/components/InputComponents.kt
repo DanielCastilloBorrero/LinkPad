@@ -36,35 +36,41 @@ fun JoystickIndicator(
     x: Float,
     y: Float,
     label: String,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val dotOffset = 18.dp
+    val diameter = if (compact) 44.dp else 56.dp
+    val dotOffset = if (compact) 14.dp else 18.dp
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(diameter)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surface)
-                .border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f), CircleShape),
+                .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier = Modifier
-                    .size(14.dp)
+                    .size(if (compact) 12.dp else 14.dp)
                     .offset(x = (x * dotOffset.value).dp, y = (y * dotOffset.value).dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.secondary),
             )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(if (compact) 10.dp else 12.dp))
         Column {
-            Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                label,
+                style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             Text(
                 "X: ${fmt(x)}   Y: ${fmt(y)}",
-                style = MaterialTheme.typography.bodyMedium,
+                style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -109,6 +115,7 @@ fun TriggerIndicator(
 @Composable
 fun ActiveButtonsRow(
     activeButtons: Set<GamepadButton>,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val buttons = listOf(
@@ -132,7 +139,7 @@ fun ActiveButtonsRow(
             val pressed = button in activeButtons
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(if (compact) 30.dp else 34.dp)
                     .clip(CircleShape)
                     .background(if (pressed) color else LocalLinkPadAccents.current.surfaceElevated)
                     .border(1.dp, if (pressed) color else MaterialTheme.colorScheme.outline, CircleShape),
@@ -152,32 +159,42 @@ fun ActiveButtonsRow(
 @Composable
 fun InputStatusPanel(
     state: ControllerUiState,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    SectionCard(modifier = modifier) {
+    SectionCard(
+        modifier = modifier,
+        contentPadding = if (compact) 10.dp else 16.dp,
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.Filled.MonitorHeart,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(if (compact) 20.dp else 22.dp),
             )
             Spacer(Modifier.width(8.dp))
-            Text("Estado de Entradas", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                "Estado de Entradas",
+                style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
-        Spacer(Modifier.height(16.dp))
-        JoystickIndicator(state.leftStickX, state.leftStickY, "Joystick Izquierdo")
-        Spacer(Modifier.height(14.dp))
-        JoystickIndicator(state.rightStickX, state.rightStickY, "Joystick Derecho")
-        Spacer(Modifier.height(14.dp))
-        Text("Gatillos", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
+        JoystickIndicator(state.leftStickX, state.leftStickY, "Joystick Izquierdo", compact)
+        Spacer(Modifier.height(if (compact) 6.dp else 14.dp))
+        JoystickIndicator(state.rightStickX, state.rightStickY, "Joystick Derecho", compact)
+        Spacer(Modifier.height(if (compact) 6.dp else 14.dp))
+        if (!compact) {
+            Text("Gatillos", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.height(6.dp))
+        }
         TriggerIndicator("L", state.leftTrigger)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(if (compact) 4.dp else 6.dp))
         TriggerIndicator("R", state.rightTrigger)
-        Spacer(Modifier.height(16.dp))
-        ActiveButtonsRow(state.activeButtons)
+        Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
+        ActiveButtonsRow(state.activeButtons, compact)
     }
 }
 
-private fun fmt(value: Float): String = String.format(java.util.Locale.US, "%.2f", value)
+private fun fmt(value: Float): String = ((value * 100).toInt() / 100f).toString()

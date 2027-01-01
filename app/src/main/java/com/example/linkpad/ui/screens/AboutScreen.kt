@@ -13,13 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.linkpad.ui.components.ScreenBackHeader
 import com.example.linkpad.ui.components.SectionCard
-import com.example.linkpad.ui.navigation.LinkPadDestination
 
 @Composable
 fun AboutScreen(
-    onNavigate: (LinkPadDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -29,8 +26,6 @@ fun AboutScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ScreenBackHeader("Acerca de", onBack = { onNavigate(LinkPadDestination.HOME) })
-
         SectionCard {
             Text("LinkPad", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
             Text("Versión 1.0", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

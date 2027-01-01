@@ -17,6 +17,11 @@ data class LinkPadAccents(
     val modeGamepad: Color,
     val modeMotion: Color,
     val modeHybrid: Color,
+    /** Superficies translúcidas y brillo superior para el estilo glass. */
+    val glassSurface: Color,
+    val glassSurfaceStrong: Color,
+    val glassHighlight: Color,
+    val glassBorder: Color,
 )
 
 val LocalLinkPadAccents = staticCompositionLocalOf {
@@ -28,6 +33,10 @@ val LocalLinkPadAccents = staticCompositionLocalOf {
         modeGamepad = C.ModeGamepad,
         modeMotion = C.ModeMotion,
         modeHybrid = C.ModeHybrid,
+        glassSurface = C.SurfaceCard.copy(alpha = 0.62f),
+        glassSurfaceStrong = C.BackgroundSecondary.copy(alpha = 0.72f),
+        glassHighlight = Color(0x26FFFFFF),
+        glassBorder = C.Border.copy(alpha = 0.75f),
     )
 }
 
@@ -57,7 +66,21 @@ private val LinkPadDarkColorScheme = darkColorScheme(
 fun LinkPadTheme(
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalLinkPadAccents provides LinkPadAccents(C.Success, C.Warning, C.Error, C.SurfaceElevated, C.ModeGamepad, C.ModeMotion, C.ModeHybrid)) {
+    CompositionLocalProvider(
+        LocalLinkPadAccents provides LinkPadAccents(
+            success = C.Success,
+            warning = C.Warning,
+            error = C.Error,
+            surfaceElevated = C.SurfaceElevated,
+            modeGamepad = C.ModeGamepad,
+            modeMotion = C.ModeMotion,
+            modeHybrid = C.ModeHybrid,
+            glassSurface = C.SurfaceCard.copy(alpha = 0.62f),
+            glassSurfaceStrong = C.BackgroundSecondary.copy(alpha = 0.72f),
+            glassHighlight = Color(0x26FFFFFF),
+            glassBorder = C.Border.copy(alpha = 0.75f),
+        ),
+    ) {
         MaterialTheme(
             colorScheme = LinkPadDarkColorScheme,
             typography = Typography,

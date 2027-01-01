@@ -2,57 +2,54 @@
 
 ## Objetivo
 
-Interfaz Jetpack Compose / Material 3 inspirada en `Interfaz LinkPad_ Control y Diagnóstico 3D.png`, adaptada por espacio disponible (`WindowSizeClass`), con zonas seguras y alineada con la skill `modern-jetpack-compose`.
+Interfaz Jetpack Compose / Material 3 con estética **glass**, inspirada en `Interfaz LinkPad_ Control y Diagnóstico 3D.png`, alineada con la skill `modern-jetpack-compose`.
 
 ## Estructura
 
 ```text
 ui/
-├── theme/       Color.kt (tokens), Theme.kt (colorScheme + LocalLinkPadAccents), Type.kt
+├── theme/       Color.kt (tokens), Theme.kt (colorScheme + LocalLinkPadAccents glass), Type.kt
 ├── state/       LinkPadModels.kt, LinkPadViewModel.kt
 ├── navigation/  LinkPadDestination.kt, LinkPadNavigation.kt
-├── components/  StatusComponents.kt, InputComponents.kt, ModeCard.kt, DiagnosticsCard.kt
+├── components/  StatusComponents.kt, InputComponents.kt, DiagnosticsCard.kt
 ├── screens/     Home, Settings, About, DeveloperSettings
 └── visualizer/  Controller3DView.kt
 ```
 
+## Estética glass
+
+Sin librerías de terceros: `LocalLinkPadAccents` expone `glassSurface`, `glassSurfaceStrong`, `glassHighlight` y `glassBorder` definidos en el tema. `SectionCard` y las barras superior/inferior usan superficies translúcidas con borde y brillo superior (`drawBehind` con gradiente). Esto da profundidad de vidrio sin desenfoque real del fondo.
+
 ## Navegación
 
-Secciones: **Inicio**, **Configuración** y **Acerca de**.
+Secciones: **Inicio**, **Configuración** y **Acerca de**. `LinkPadRoot` usa un único `Scaffold` con `topBar` + `BottomAppBar` para **todos los tamaños**, incluido landscape. `WindowSizeClass` solo decide si el contenido de Inicio se muestra en una o dos columnas.
 
-- **Compact:** `Scaffold` con `NavigationBar` inferior (3 destinos) y barra superior.
-- **Medium:** `Scaffold` con `NavigationRail`.
-- **Expanded:** barra lateral **retráctil** (224 dp ↔ 76 dp, `rememberSaveable`).
+El chip de conexión abre la hoja modal de diagnóstico (`DiagnosticsCard`, `LazyColumn` con `key`) con superficie **opaca** `MaterialTheme.colorScheme.surface` y scrim oscuro para garantizar contraste. La barra inferior permanece anclada al borde inferior en portrait y landscape; al rotar, sus iconos y textos se recolocan de forma natural sin moverse a los lados.
 
-Los controles de **Movimiento** (sensibilidad, modo cámara, inversión, calibración, estado real de acelerómetro y giroscopio) se encuentran dentro de **Configuración**. El anterior apartado Visualizador 3D está unificado en **Inicio** (`Controller3DView` + `InputStatusPanel` + leyenda). **Diagnóstico** se abre como `ModalBottomSheet` al pulsar el chip de conexión superior.
+Los controles de Movimiento viven en Configuración. Configuración no muestra encabezado ni botón de retorno (tampoco Acerca de ni Configuración requerida) y solo conserva las tarjetas Conexión, Controles, Movimiento, Visualización y **Registro** (últimos eventos y limpieza); el acceso al diagnóstico está únicamente en el chip superior y «Acerca de» reúne versión y permisos.
 
-La hoja de diagnóstico usa un único `LazyColumn` con `key` por fila para que, en landscape, se puedan desplazar todas las comprobaciones y los botones.
+## Inicio
+
+- **Landscape:** vista única **sin scroll**; `Row` con `Controller3DView` (weight 1.6) e `InputStatusPanel(compact = true)` (weight 1) compartiendo toda la altura disponible. Se eliminaron las tarjetas de modo y el botón HID del Inicio horizontal (disponible en Configuración) para que quepan ambos sticks, gatillos y botones A/B/X/Y sin recorte.
+- **Portrait:** columna desplazable con visualizador, panel completo de entradas y acción HID.
 
 ## Zonas seguras
 
-Se sigue el enfoque de la skill: fondo edge-to-edge y `Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(...))` selectivo por barra (superior, inferior, izquierda/derecha según cutout), en lugar de un padding uniforme global. Los `Scaffold` declaran `contentWindowInsets = WindowInsets.safeDrawing` y aplican `innerPadding` al contenido.
-
-En Expanded, el inset superior+izquierdo se aplica al `Row` raíz, **no dentro de la barra lateral**: así el ancho contraído de 76 dp no se reduce con el recorte de la cámara y los iconos permanecen visibles. En estado contraído se oculta el logo y los iconos se centran.
+Fondo edge-to-edge y `Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(...))` selectivo en la barra superior (`Top + Horizontal`) e inferior (`Bottom + Horizontal`), con `contentWindowInsets = WindowInsets.safeDrawing` y aplicación de `innerPadding` al contenido del `Scaffold`.
 
 ## Alineación con `modern-jetpack-compose`
 
-- **UDF:** `LinkPadRoot` recoge los `StateFlow` con `collectAsStateWithLifecycle()` y pasa solo estado inmutable y callbacks a los layouts y pantallas; los ViewModel no se pasan en profundidad.
-- **Tokens:** la paleta se centraliza en `Color.kt` y se expone mediante `MaterialTheme.colorScheme` + `LocalLinkPadAccents`; los composables no usan `Color(...)` directos.
-- **Accesibilidad:** `role`, `onClickLabel` y objetivos táctiles `heightIn(min = 48.dp)` en elementos interactivos personalizados, iconos + texto para estados (nunca solo color).
-- **Rendimiento:** `@Immutable` en `LayoutContent`, `LazyColumn` con `key` para las comprobaciones, `graphicsLayer` para rotación del teléfono y lectura de estado en el nivel más bajo posible.
-- **Efectos:** permisos y arranque automático en `LaunchedEffect(Unit)`; sin efectos en el cuerpo de composición.
+UDF (ViewModel no se pasa en profundidad; `collectAsStateWithLifecycle()`), tokens de `MaterialTheme` + `LocalLinkPadAccents`, `@Immutable` en `LayoutContent`, `LazyColumn` con `key`, objetivos táctiles ≥48 dp, semántica `role`/`onClickLabel`, `BoxWithConstraints` para adaptar el visualizador al alto disponible y `LaunchedEffect(Unit)` para permisos/arranque.
 
 ## Validación
 
-- `./gradlew assembleDebug testDebugUnitTest`: **BUILD SUCCESSFUL**, 21 tests unitarios.
+- `./gradlew assembleDebug testDebugUnitTest`: **BUILD SUCCESSFUL**, 21 tests.
 - Dispositivo `moto g86 power 5G` (Android 15):
-  - Portrait: barra superior por debajo de barra de estado y agujero de cámara, sin bandas uniformes extra; 3 destinos en la barra inferior.
-  - Landscape: barra lateral contraíble con insets laterales; chip de conexión sin solapamiento.
-  - Hoja de diagnóstico en landscape: `LazyColumn` desplazable llega a la última comprobación y a «Repetir diagnóstico» / «Cerrar».
-  - Configuración incluye los controles y lecturas reales de sensores (`Acelerómetro: Disponible`, `Giroscopio: Disponible`, sensibilidad 70 %).
+  - Landscape: **0 nodos `scrollable="true"`** en Inicio; visibles visualizador, ambos joysticks, `L: 0%`, `R: 0%`, `Botones Activos` A/B/X/Y, barra inferior `Inicio · Configuración · Acerca de`. También con `font_scale = 1.3`.
+  - Portrait: barra inferior, visualizador y panel completos, acción «Iniciar HID».
 
 ## Limitaciones
 
-- No se probaron tablets ni ventanas redimensionables; el comportamiento se basa en `WindowSizeClass`.
-- No existe aún el modelo `.glb` ni renderizador 3D; `Controller3DView` es el punto de extensión.
-- Modo Híbrido y envío de movimiento a Windows siguen pendientes.
+- El efecto glass no incluye blur real del fondo (requeriría dependencia externa).
+- No se probaron tablets ni ventanas redimensionables.
+- Modelo `.glb`, Modo Híbrido y envío de movimiento a Windows siguen pendientes.

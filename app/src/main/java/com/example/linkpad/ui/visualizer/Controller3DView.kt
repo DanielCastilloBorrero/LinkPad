@@ -1,14 +1,15 @@
 package com.example.linkpad.ui.visualizer
-import com.example.linkpad.ui.theme.LocalLinkPadAccents
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,13 +22,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.linkpad.core.GamepadButton
 import com.example.linkpad.ui.state.ControllerUiState
+import com.example.linkpad.ui.theme.LocalLinkPadAccents
+import kotlin.math.min
 
 /**
  * Composable aislado preparado para recibir un renderizador 3D (.glb/.gltf) en el futuro.
@@ -40,60 +43,78 @@ fun Controller3DView(
     modifier: Modifier = Modifier,
     showUnavailableLabel: Boolean = true,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(2.05f)
-                .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.surface),
-            contentAlignment = Alignment.Center,
-        ) {
-            // Halo inferior azul, inspirado en la referencia
+    val accents = LocalLinkPadAccents.current
+    val labelSpace = if (showUnavailableLabel) 24.dp else 0.dp
+
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val byWidth = maxWidth / 2.05f
+        val boxHeight = if (constraints.hasBoundedHeight) {
+            min(byWidth.value, (maxHeight - labelSpace).value).coerceAtLeast(80f).dp
+        } else {
+            byWidth
+        }
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.72f)
-                    .height(1.dp)
-                    .offset(y = 74.dp)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), CircleShape),
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth(0.96f)
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .fillMaxWidth()
+                    .height(boxHeight)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(accents.glassSurface)
+                    .border(1.dp, accents.glassBorder, RoundedCornerShape(18.dp)),
+                contentAlignment = Alignment.Center,
             ) {
-                ControllerGrip(
-                    modifier = Modifier.weight(1f),
-                    left = true,
-                    stickX = state.leftStickX,
-                    stickY = state.leftStickY,
-                    dpad = listOf(state.dpadUp, state.dpadDown, state.dpadLeft, state.dpadRight),
-                    activeButtons = state.activeButtons,
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.7f)
+                        .height(1.dp)
+                        .offset(y = boxHeight * 0.34f)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
                 )
-                PhoneClamp(modifier = Modifier.weight(1.05f))
-                ControllerGrip(
-                    modifier = Modifier.weight(1f),
-                    left = false,
-                    stickX = state.rightStickX,
-                    stickY = state.rightStickY,
-                    dpad = emptyList(),
-                    activeButtons = state.activeButtons,
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth(0.96f)
+                        .fillMaxHeight(0.88f)
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ControllerGrip(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        left = true,
+                        stickX = state.leftStickX,
+                        stickY = state.leftStickY,
+                        dpad = listOf(state.dpadUp, state.dpadDown, state.dpadLeft, state.dpadRight),
+                        activeButtons = state.activeButtons,
+                    )
+                    PhoneClamp(
+                        modifier = Modifier
+                            .weight(1.05f)
+                            .fillMaxHeight(),
+                    )
+                    ControllerGrip(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        left = false,
+                        stickX = state.rightStickX,
+                        stickY = state.rightStickY,
+                        dpad = emptyList(),
+                        activeButtons = state.activeButtons,
+                    )
+                }
+            }
+            if (showUnavailableLabel) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Modelo 3D no disponible · vista esquemática",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
-        }
-        if (showUnavailableLabel) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Modelo 3D no disponible · vista esquemática",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }
@@ -109,11 +130,10 @@ private fun ControllerGrip(
 ) {
     Column(
         modifier = modifier
-            .aspectRatio(0.82f)
             .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp, bottomStart = 28.dp, bottomEnd = 28.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(28.dp))
-            .padding(vertical = 10.dp, horizontal = 8.dp),
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(28.dp))
+            .padding(vertical = 8.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
@@ -132,7 +152,7 @@ private fun StickVisual(x: Float, y: Float, modifier: Modifier = Modifier) {
         modifier = modifier
             .aspectRatio(1f)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.surface)
             .border(2.dp, MaterialTheme.colorScheme.secondary, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
@@ -162,21 +182,16 @@ private fun DpadVisual(active: List<Boolean>, modifier: Modifier = Modifier) {
 
 @Composable
 private fun AbxyVisual(activeButtons: Set<GamepadButton>, modifier: Modifier = Modifier) {
-    val buttons = listOf(
-        GamepadButton.Y to LocalLinkPadAccents.current.warning,
-        GamepadButton.B to MaterialTheme.colorScheme.error,
-        GamepadButton.X to MaterialTheme.colorScheme.secondary,
-        GamepadButton.A to LocalLinkPadAccents.current.success,
-    )
+    val accents = LocalLinkPadAccents.current
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ButtonDot(GamepadButton.Y, LocalLinkPadAccents.current.warning, activeButtons)
+            ButtonDot(GamepadButton.Y, accents.warning, activeButtons)
             ButtonDot(GamepadButton.B, MaterialTheme.colorScheme.error, activeButtons)
         }
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ButtonDot(GamepadButton.X, MaterialTheme.colorScheme.secondary, activeButtons)
-            ButtonDot(GamepadButton.A, LocalLinkPadAccents.current.success, activeButtons)
+            ButtonDot(GamepadButton.A, accents.success, activeButtons)
         }
     }
 }
@@ -200,9 +215,8 @@ private fun ButtonDot(button: GamepadButton, color: Color, active: Set<GamepadBu
 private fun PhoneClamp(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .aspectRatio(0.9f)
             .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center,
     ) {

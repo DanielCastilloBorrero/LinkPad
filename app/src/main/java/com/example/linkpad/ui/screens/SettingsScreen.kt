@@ -23,9 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.linkpad.ui.components.ScreenBackHeader
 import com.example.linkpad.ui.components.SectionCard
-import com.example.linkpad.ui.navigation.LinkPadDestination
 import com.example.linkpad.ui.state.HidUiState
 import com.example.linkpad.ui.state.MotionUiState
 
@@ -40,9 +38,7 @@ fun SettingsScreen(
     onCameraModeChange: (Boolean) -> Unit,
     onInvertAxesChange: (Boolean) -> Unit,
     onCalibrate: () -> Unit,
-    onShowDiagnostics: () -> Unit,
     onClearLogs: () -> Unit,
-    onNavigate: (LinkPadDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val sensorsAvailable = motionState.accelerometerAvailable || motionState.gyroscopeAvailable
@@ -54,8 +50,6 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ScreenBackHeader("Configuración", onBack = { onNavigate(LinkPadDestination.HOME) })
-
         SectionCard {
             Text("Conexión", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(8.dp))
@@ -149,11 +143,8 @@ fun SettingsScreen(
         }
 
         SectionCard {
-            Text("Diagnóstico", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            OutlinedButton(onClick = onShowDiagnostics, modifier = Modifier.fillMaxWidth()) {
-                Text("Abrir diagnóstico Bluetooth")
-            }
-            Spacer(Modifier.height(8.dp))
+            Text("Registro", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.height(6.dp))
             Text("Últimos eventos (${logs.size})", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (logs.isNotEmpty()) {
                 Text(
@@ -164,14 +155,6 @@ fun SettingsScreen(
                 OutlinedButton(onClick = onClearLogs, modifier = Modifier.fillMaxWidth()) {
                     Text("Limpiar registro")
                 }
-            }
-        }
-
-        SectionCard {
-            Text("Aplicación", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            Text("Versión 1.0", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedButton(onClick = { onNavigate(LinkPadDestination.ABOUT) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Acerca de LinkPad")
             }
         }
     }
