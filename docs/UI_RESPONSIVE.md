@@ -22,7 +22,12 @@ Sin librerías de terceros: `LocalLinkPadAccents` expone `glassSurface`, `glassS
 
 ## Navegación
 
-Secciones: **Inicio**, **Configuración** y **Acerca de**. `LinkPadRoot` usa un único `Scaffold` con `topBar` + `BottomAppBar` para **todos los tamaños**, incluido landscape. `WindowSizeClass` solo decide si el contenido de Inicio se muestra en una o dos columnas.
+Secciones: **Inicio**, **Configuración** y **Acerca de**.
+
+- **Portrait (`ROTATION_0`):** `Scaffold` con `topBar` + `BottomAppBar` en el borde inferior.
+- **Landscape (`ROTATION_90` / `ROTATION_270`):** la navegación conserva el **borde físico inferior del teléfono**, que pasa a ser un lateral de la ventana (`ROTATION_90` → derecha, `ROTATION_270` → izquierda, verificado con `dumpsys window` y el recorte de cámara). Se dibuja un raíl vertical de 80 dp contra-rotado 90° (`Modifier.rotate`) usando **el mismo composable `LinkPadNavigationItems`** que en portrait: píldora de selección, iconos y etiquetas Material 3 idénticos y girando juntos. Al devolver el teléfono a portrait la barra se lee upright en el mismo orden. Así la barra **no consume altura** en landscape y el contenido aprovecha toda la pantalla. La barra superior ocupa todo el ancho de la ventana, por encima del raíl, sin recortes incluso con `font_scale = 1.3`.
+
+`WindowSizeClass` solo decide si el contenido de Inicio se muestra en una o dos columnas.
 
 El chip de conexión abre la hoja modal de diagnóstico (`DiagnosticsCard`, `LazyColumn` con `key`) con superficie **opaca** `MaterialTheme.colorScheme.surface` y scrim oscuro para garantizar contraste. La barra inferior permanece anclada al borde inferior en portrait y landscape; al rotar, sus iconos y textos se recolocan de forma natural sin moverse a los lados.
 

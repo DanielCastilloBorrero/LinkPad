@@ -2,14 +2,20 @@ package com.example.linkpad.ui.navigation
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
+import android.view.Surface
+import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -75,6 +83,15 @@ import com.example.linkpad.ui.theme.LocalLinkPadAccents
 @Composable private fun bottomSafeInsets() = WindowInsets.safeDrawing.only(
     WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
 )
+
+private fun currentRotation(context: Context): Int =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        context.display?.rotation ?: Surface.ROTATION_0
+    } else {
+        @Suppress("DEPRECATION")
+        (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation
+            ?: Surface.ROTATION_0
+    }
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -161,37 +178,38 @@ fun LinkPadRoot(
         onRetryDiagnostics = viewModel::runDiagnostics,
     )
 
+    val rotation = currentRotation(LocalContext.current)
+    val isPhysicalLandscape = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
+
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Scaffold(
-            contentWindowInsets = WindowInsets.safeDrawing,
-            topBar = {
-                LinkPadTopBar(
-                    modifier = Modifier.windowInsetsPadding(topSafeInsets()),
-                    hidConnected = content.hidConnected,
-                    onShowDiagnostics = content.onShowDiagnostics,
-                )
-            },
-            bottomBar = {
-                BottomAppBar(
-                    modifier = Modifier
-                        .windowInsetsPadding(bottomSafeInsets())
-                        .heightIn(min = 64.dp),
-                    containerColor = accents.glassSurfaceStrong,
-                ) {
-                    LinkPadDestination.entries.filter { it.showInNavigation }.forEach { destination ->
-                        NavigationBarItem(
-                            modifier = Modifier.weight(1f),
-                            selected = content.currentRoute == destination.route,
-                            onClick = { content.navigate(destination) },
-                            icon = { Icon(destination.icon, contentDescription = null) },
-                            label = { Text(destination.shortLabel, style = MaterialTheme.typography.labelMedium) },
-                            alwaysShowLabel = true,
+        if (isPhysicalLandscape) {
+            LandscapePhysicalBarLayout(content = content, rotation = rotation)
+        } else {
+            Scaffold(
+                contentWindowInsets = WindowInsets.safeDrawing,
+                topBar = {
+                    LinkPadTopBar(
+                        modifier = Modifier.windowInsetsPadding(topSafeInsets()),
+                        hidConnected = content.hidConnected,
+                        onShowDiagnostics = content.onShowDiagnostics,
+                    )
+                },
+                bottomBar = {
+                    BottomAppBar(
+                        modifier = Modifier
+                            .windowInsetsPadding(bottomSafeInsets())
+                            .heightIn(min = 64.dp),
+                        containerColor = accents.glassSurfaceStrong,
+                    ) {
+                        LinkPadNavigationItems(
+                            content = content,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                }
-            },
-        ) { innerPadding ->
-            LinkPadNavHost(content, modifier = Modifier.padding(innerPadding))
+                },
+            ) { innerPadding ->
+                LinkPadNavHost(content, modifier = Modifier.padding(innerPadding))
+            }
         }
 
         if (showDiagnostics) {
@@ -209,6 +227,116 @@ fun LinkPadRoot(
                     onDismiss = { showDiagnostics = false },
                 )
             }
+        }
+    }
+}
+
+/**
+ * En landscape la barra conserva el borde físico que ocupaba abajo en portrait:
+ * pasa a ser un raíl vertical en el lateral correspondiente, sin consumir altura.
+ */
+@Composable
+private fun LandscapePhysicalBarLayout(
+    content: LayoutContent,
+    rotation: Int,
+) {
+    // ROTATION_270: el borde inferior de portrait queda a la izquierda de la ventana.
+    // ROTATION_90: queda a la derecha. Calibrado con capturas en el dispositivo.
+    val railOnStart = rotation == Surface.ROTATION_270
+    val railRotationZ = if (rotation == Surface.ROTATION_90) -90f else 90f
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        LinkPadTopBar(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                )),
+            hidConnected = content.hidConnected,
+            onShowDiagnostics = content.onShowDiagnostics,
+        )
+        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (railOnStart) {
+                PhysicalBottomRail(content = content, railAngle = railRotationZ, isStart = true)
+            }
+            LinkPadNavHost(
+                content = content,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Bottom +
+                                if (railOnStart) WindowInsetsSides.End else WindowInsetsSides.Start,
+                        ),
+                    ),
+            )
+            if (!railOnStart) {
+                PhysicalBottomRail(content = content, railAngle = railRotationZ, isStart = false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhysicalBottomRail(
+    content: LayoutContent,
+    railAngle: Float,
+    isStart: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val accents = LocalLinkPadAccents.current
+    val sideInsets = WindowInsets.safeDrawing.only(
+        WindowInsetsSides.Top + WindowInsetsSides.Bottom +
+            if (isStart) WindowInsetsSides.Left else WindowInsetsSides.Right,
+    )
+
+    BoxWithConstraints(
+        modifier = modifier
+            .width(80.dp)
+            .fillMaxHeight()
+            .windowInsetsPadding(sideInsets)
+            .background(accents.glassSurfaceStrong)
+            .border(1.dp, accents.glassBorder),
+        contentAlignment = Alignment.Center,
+    ) {
+        val barLength = maxHeight
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            LinkPadNavigationItems(
+                content = content,
+                modifier = Modifier
+                    .requiredSize(width = barLength, height = 80.dp)
+                    .rotate(railAngle),
+            )
+        }
+    }
+}
+
+/** Definición única de la barra: mismo estilo en portrait y en el raíl contra-rotado de landscape. */
+@Composable
+private fun LinkPadNavigationItems(
+    content: LayoutContent,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LinkPadDestination.entries.filter { it.showInNavigation }.forEach { destination ->
+            NavigationBarItem(
+                modifier = Modifier.weight(1f),
+                selected = content.currentRoute == destination.route,
+                onClick = { content.navigate(destination) },
+                icon = { Icon(destination.icon, contentDescription = null) },
+                label = {
+                    Text(
+                        destination.shortLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                },
+                alwaysShowLabel = true,
+            )
         }
     }
 }

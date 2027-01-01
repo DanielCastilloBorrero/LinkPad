@@ -14,7 +14,7 @@ enum class LinkPadDestination(
     val showInNavigation: Boolean = true,
 ) {
     HOME("home", "Inicio", "Inicio", Icons.Filled.Home),
-    SETTINGS("settings", "Configuración", "Configuración", Icons.Filled.Settings),
+    SETTINGS("settings", "Configuración", "Ajustes", Icons.Filled.Settings),
     ABOUT("about", "Acerca de", "Acerca de", Icons.Filled.Info),
     DEVELOPER_SETTINGS("developer_settings", "Configuración requerida", "Ajustes HID", Icons.Filled.Settings, false),
 }
